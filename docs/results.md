@@ -140,7 +140,7 @@ F7 independent audit 完成 376/376；random stratum 的觀察漏檢率為 **6.0
 {"intent":"weather_query","slots":[{"type":"place_name","value":"台北"},{"type":"date","value":"明天"}]}
 ```
 
-同一組五句中，**base model 0/5**，adapter 達成 **5/5 valid JSON**。在這一句，base 的鍵名誤用 `name`，並把「明天」標為 `time`；adapter 輸出合法 schema，並把「明天」標為 `date`。兩邊 prompt 刻意不同：base 使用含合法 labels 的 zero-shot catalog prompt，adapter 使用 frozen SFT prompt。
+同一組五句以嚴格 schema 檢查：**base model 0/5** 通過（五句都是可解析的 JSON，但鍵名不符 schema），adapter 達成 **5/5 valid JSON**。在這一句，base 的鍵名誤用 `name`，並把「明天」標為 `time`；adapter 輸出合法 schema，並把「明天」標為 `date`。兩邊 prompt 刻意不同：base 使用含合法 labels 的 zero-shot catalog prompt，adapter 使用 frozen SFT prompt。
 
 完整五句、latency 與 adapter tree SHA-256 見 [`reports/m11_demo_evidence.json`](../reports/m11_demo_evidence.json)。
 

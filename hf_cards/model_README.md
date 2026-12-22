@@ -153,7 +153,7 @@ model.eval()
 ```
 
 輸入 prompt／chat template 與完整 inference 範例請參考 GitHub 的
-`src/evaluation/run_adapter.py` 與 `src/nlu_prompt.py`。
+`src/evaluation/run_adapter.py` 與 `src/training/prompt_template.py`。
 
 ## Intended use
 

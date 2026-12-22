@@ -72,8 +72,11 @@ flowchart TB
 
 ```bash
 uv sync --extra demo
-python -m scripts.demo       # real model
+# 先啟用環境：Windows 用 .venv\Scripts\activate，Linux 用 source .venv/bin/activate
+python -m scripts.demo       # real model，需自行備妥下方兩個資料夾
 python -m scripts.demo --mock
 ```
+
+Real model 需要 `data/models/gemma-4-E4B-it` 與 `runs/real_syn_filtered/seed_42/adapter`，repo 不包含它們。
 
 五句真實輸出、latency 與 adapter tree SHA-256 見 [`reports/m11_demo_evidence.json`](../reports/m11_demo_evidence.json)；兩個輸出範例見 [`docs/results.md`](results.md#實務推論範例)。
