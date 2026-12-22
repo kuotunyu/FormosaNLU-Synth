@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
 from scripts.verify_contributors import (
+    LEGACY_COMMITS,
     CommitIdentity,
     audit_history,
     parse_git_log,
@@ -64,6 +67,37 @@ def test_audit_accepts_github_as_platform_committer_for_maintainer_authored_comm
     )
 
     assert errors == []
+
+
+@pytest.mark.parametrize("commit", sorted(LEGACY_COMMITS))
+def test_audit_skips_only_the_email_checks_for_legacy_commits(commit: str) -> None:
+    emails = {"author_email": "old@example.com", "committer_email": "old@example.com"}
+
+    assert audit_history([_record(commit=commit, **emails)]) == []
+
+    errors = audit_history(
+        [
+            _record(
+                commit=commit,
+                author_name="someone-else",
+                committer_name="someone-else",
+                body="unsafe\n\nCo-Authored-By: Other <other@example.com>",
+                **emails,
+            )
+        ]
+    )
+    assert any("unexpected author name" in error for error in errors)
+    assert any("unexpected committer name" in error for error in errors)
+    assert any("co-author trailer" in error for error in errors)
+
+
+def test_audit_rejects_the_same_email_on_any_other_commit() -> None:
+    errors = audit_history(
+        [_record(author_email="old@example.com", committer_email="old@example.com")]
+    )
+
+    assert any("unexpected author email" in error for error in errors)
+    assert any("unexpected committer email" in error for error in errors)
 
 
 def test_unset_local_config_returns_none_instead_of_raising(monkeypatch) -> None:

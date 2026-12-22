@@ -8,10 +8,13 @@ import subprocess
 from dataclasses import dataclass
 
 ALLOWED_NAME = "kuotunyu"
-ALLOWED_EMAILS = frozenset(
+ALLOWED_EMAILS = frozenset({"61350295+kuotunyu@users.noreply.github.com"})
+# Two early commits carry another e-mail address. Only their e-mail checks are
+# skipped; their names and trailers are still audited.
+LEGACY_COMMITS = frozenset(
     {
-        "61350295+kuotunyu@users.noreply.github.com",
-        "03131047@gm.scu.edu.tw",
+        "611f4394644dcd9cfed058d07f4254e9b84b2542",
+        "8a919fd84899b066f6cbb885773cfe9e76f32d57",
     }
 )
 REQUIRED_LOCAL_EMAIL = "61350295+kuotunyu@users.noreply.github.com"
@@ -51,9 +54,10 @@ def audit_history(records: list[CommitIdentity]) -> list[str]:
     errors = []
     for record in records:
         short = record.commit[:12]
+        legacy = record.commit in LEGACY_COMMITS
         if record.author_name != ALLOWED_NAME:
             errors.append(f"{short}: unexpected author name {record.author_name!r}")
-        if record.author_email not in ALLOWED_EMAILS:
+        if record.author_email not in ALLOWED_EMAILS and not legacy:
             errors.append(f"{short}: unexpected author email {record.author_email!r}")
         committer = (record.committer_name, record.committer_email)
         if committer not in ALLOWED_COMMITTERS:
@@ -63,7 +67,7 @@ def audit_history(records: list[CommitIdentity]) -> list[str]:
                 errors.append(
                     f"{short}: unexpected committer name {record.committer_name!r}"
                 )
-            if record.committer_email not in allowed_emails:
+            if record.committer_email not in allowed_emails and not legacy:
                 errors.append(
                     f"{short}: unexpected committer email {record.committer_email!r}"
                 )
