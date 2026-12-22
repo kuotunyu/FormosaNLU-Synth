@@ -18,7 +18,7 @@
 | Gemma 4 E4B | 73.34% → 77.47%（**+4.14 pp**，95% CI [+2.60, +5.59]） | 48.67% → 52.52%（**+3.86 pp**，95% CI [+2.75, +4.92]） |
 | Phi-4-mini | **+5.09 pp**，95% CI [+1.83, +9.02] | **+4.71 pp**，95% CI [+1.36, +7.59] |
 
-- **全程在本機完成**：teacher 生成 **11,264** 筆，七道過濾後留下 **3,760** 筆用於訓練；單張 RTX 4090，API 花費 **$0**。
+- **全程在本機完成**：teacher 生成 **11,264** 筆，六道過濾（F1–F6）後留下 **3,760** 筆用於訓練；單張 RTX 4090，API 花費 **$0**。
 - **公開產物**：[GitHub v1.2.2 release](https://github.com/kuotunyu/FormosaNLU-Synth/releases/tag/v1.2.2) · [Hugging Face Dataset（3,754-row）](https://huggingface.co/datasets/steven0226/formosa-nlu-synth-v1) · [Gemma LoRA](https://huggingface.co/steven0226/gemma-4-e4b-formosanlu-lora) · [Phi-4-mini LoRA](https://huggingface.co/steven0226/phi-4-mini-formosanlu-lora) · [線上 demo（Phi-4-mini 版，ZeroGPU）](https://huggingface.co/spaces/steven0226/formosanlu-demo)（單句 base 與 LoRA 並排對照，非評測） · [原始碼封存 DOI](https://doi.org/10.5281/zenodo.21879133) · [English technical report](https://doi.org/10.5281/zenodo.21879155)（尚未 peer review）
 
 ```python
@@ -30,11 +30,12 @@ print(dataset["train"].num_rows)  # 3754
 
 ```bash
 uv sync --extra demo
+# 先啟用環境：Windows 用 .venv\Scripts\activate，Linux 用 source .venv/bin/activate
 python -m scripts.demo --mock   # 不載入模型，先看 base / adapter 比較介面
-python -m scripts.demo          # 載入真實模型與 LoRA adapter
+python -m scripts.demo          # 載入本機的真實模型與 LoRA adapter（需自行備妥，見下方）
 ```
 
-LoRA 使用方式見 [Model Card](https://huggingface.co/steven0226/gemma-4-e4b-formosanlu-lora)；完整重現步驟見下方「[重現](#重現)」。
+載入真實模型需要 `data/models/gemma-4-E4B-it` 與 `runs/real_syn_filtered/seed_42/adapter` 兩個資料夾，repo 不包含它們；沒有的話請改用[線上 demo](https://huggingface.co/spaces/steven0226/formosanlu-demo)（Phi-4-mini 版，不是同一個模型）。LoRA 使用方式見 [Model Card](https://huggingface.co/steven0226/gemma-4-e4b-formosanlu-lora)；完整重現步驟見下方「[重現](#重現)」。
 
 ## 方法
 
@@ -104,7 +105,7 @@ flowchart TB
 
 - **擾動測試也有改善**：把 Test 改寫成 colloquial、lexical、ASR-like noise 三種版本共 8,922 筆，seeds 42–44 的成對平均 exact match 為 +3.58 pp（Gemma）、+6.98 pp（Phi-4-mini）。
 - **分不出單一生成方式的貢獻**：輪流拿掉四種生成方式之一、每組固定 2,246 筆合成資料後，exact match 的差異都低於預先登記的 2.5 percentage points 門檻；這是 seed 42（n=1）的比較，因此不做單一 recipe 的 causal claim。
-- **過濾揭露大量重複**：七道過濾保留 3,760 / 11,264 筆（33.38%），最大的損失是 4,596 筆 near-duplicates。
+- **過濾揭露大量重複**：F1–F6 六道過濾保留 3,760 / 11,264 筆（33.38%），最大的損失是 4,596 筆 near-duplicates。
 - **成本**：主要流程 **14.440 h**、含所有輔助實驗共 **42.412 h** 的單張 RTX 4090 時間。
 
 完整表格（三個 seeds 的平均與標準差、逐 recipe ablation、擾動測試、GPU 時數）見 [`docs/results.md`](docs/results.md)。
@@ -121,7 +122,7 @@ flowchart TB
 {"intent":"play_music","slots":[{"type":"artist_name","value":"周杰倫"}]}
 ```
 
-同一組五句中，**base model 0/5**，adapter 達成 **5/5 valid JSON**。第二個範例與五句原始輸出見 [`docs/results.md`](docs/results.md#實務推論範例) 與 [`reports/m11_demo_evidence.json`](reports/m11_demo_evidence.json)。
+同一組五句以嚴格 schema 檢查：**base model 0/5** 通過（五句都是可解析的 JSON，但鍵名不符 schema），adapter 達成 **5/5 valid JSON**。第二個範例與五句原始輸出見 [`docs/results.md`](docs/results.md#實務推論範例) 與 [`reports/m11_demo_evidence.json`](reports/m11_demo_evidence.json)。
 
 ## 適用範圍與限制
 
@@ -138,6 +139,7 @@ flowchart TB
 ```bash
 # 1. 建立環境
 uv sync --extra demo
+# 先啟用環境：Windows 用 .venv\Scripts\activate，Linux 用 source .venv/bin/activate
 python -m scripts.check_env
 
 # 2. 建立或驗證 split manifest
@@ -148,7 +150,7 @@ python -m src.data.freeze_split --verify
 python -m scripts.check_gates
 ```
 
-`scripts.check_gates` 會依序執行七道檢查：`ruff`、`pytest`、`scripts.verify_readme`、`scripts.verify_public_paths`、`scripts.verify_contributors`、`scripts.verify_reproduce`、`scripts.verify_closeout`；任何一項失敗都會阻止推送。其中 `scripts.verify_readme` 會把本頁與 `docs/results.md` 的主要數字對照 `reports/` 內的原始檔。
+`scripts.check_gates` 會依序執行七道檢查：`ruff`、`pytest`、`scripts.verify_readme`、`scripts.verify_public_paths`、`scripts.verify_contributors`、`scripts.verify_reproduce`、`scripts.verify_closeout`；任何一項失敗都會回傳非零結束碼，此時不應推送。其中 `scripts.verify_readme` 會把本頁與 `docs/results.md` 的主要數字對照 `reports/` 內的原始檔。
 
 ## 引用
 
